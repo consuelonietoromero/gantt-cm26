@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carta Gantt – Cyber Monday 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --br:#2E6BF6;--bd:#1A4FC4;--bl:#EBF1FF;
+  --ok:#16a34a;--okb:#dcfce7;--okt:#14532d;
+  --wip:#d97706;--wipb:#fef3c7;--wipt:#92400e;
+  --pend:#6b7280;--pendb:#f3f4f6;--pendt:#374151;
+  --at:#dc2626;--atb:#fee2e2;--att:#7f1d1d;
+  --border:#e5e7eb;--surf:#fff;--s1:#f8faff;
+  --text:#111827;--text-sec:#6b7280;--radius:8px;
+}
+body{font-family:'Inter',sans-serif;background:#f0f4ff;color:var(--text);min-height:100vh}
+
+/* ── APP HEADER ── */
+.app-header{
+  background:var(--bd);color:#fff;
+  padding:14px 24px;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  gap:1rem;flex-wrap:wrap;
+}
+.app-header h1{font-size:18px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.app-header .sub{font-size:12px;opacity:.7;margin-top:3px}
+.app-header .love{font-size:12px;margin-top:4px;opacity:.9}
+.header-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.badge-event{
+  background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);
+  color:#fff;font-size:12px;font-weight:500;padding:4px 14px;border-radius:99px;
+}
+.header-prog{font-size:11px;opacity:.75;color:#fff}
+
+/* ── TABS ── */
+.tabs-bar{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;display:flex}
+.tab-btn{
+  padding:11px 20px;font-size:13px;font-weight:500;
+  color:var(--text-sec);border:none;background:none;cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .15s;
+}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--br);border-bottom-color:var(--br)}
+.tab-content{display:none;padding:20px 24px}
+.tab-content.active{display:block}
+
+/* ── MÉTRICAS ── */
+.metrics-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
+.mc{background:#fff;border:1px solid var(--border);border-radius:10px;padding:.85rem;text-align:center}
+.mc .num{font-size:24px;font-weight:600;line-height:1}
+.mc .lbl{font-size:10px;color:var(--text-sec);margin-top:4px}
+
+/* ── BARRA SIMPLE DE AVANCE ── */
+.prog-card{
+  background:#fff;border:1px solid var(--border);border-radius:10px;
+  padding:.85rem 1.1rem;margin-bottom:14px;
+  display:flex;align-items:center;gap:14px;
+}
+.prog-label{font-size:11px;color:var(--text-sec);white-space:nowrap;min-width:160px}
+.prog-track{flex:1;background:#e5e7eb;border-radius:6px;height:14px;overflow:hidden}
+.prog-fill{height:100%;border-radius:6px;background:var(--br);transition:width .6s ease}
+.prog-pct{font-size:14px;font-weight:600;color:var(--br);min-width:42px;text-align:right}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar select{
+  font-size:12px;height:32px;padding:0 10px;
+  border:1px solid var(--border);border-radius:var(--radius);
+  background:#fff;color:var(--text);
+}
+.toolbar select:focus{outline:none;border-color:var(--br)}
+.lbl-f{font-size:11px;color:var(--text-sec)}
+.btn-primary{
+  height:32px;padding:0 14px;font-size:12px;font-weight:500;
+  background:var(--br);color:#fff;border:none;border-radius:var(--radius);cursor:pointer;
+}
+.btn-primary:hover{background:var(--bd)}
+.btn-secondary{
+  height:32px;padding:0 12px;font-size:12px;
+  background:#fff;color:var(--text);
+  border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;
+}
+.btn-secondary:hover{background:var(--s1)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text-sec)}
+.leg-dot{width:14px;height:10px;border-radius:3px}
+
+/* ── GANTT WRAPPER — sin altura máxima, muestra todas las tareas ── */
+.gantt-wrapper{
+  overflow-x:auto;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:#fff;
+}
+
+/* ── GANTT TABLE ── */
+table.gantt{
+  border-collapse:collapse;
+  font-size:11px;
+  table-layout:fixed;
+  min-width:900px;
+}
+
+/* ── STICKY: 5 columnas fijas ── */
+/* Suma: 36+185+110+90+88 = 509px */
+.col-num{
+  width:36px;min-width:36px;
+  position:sticky;left:0;z-index:12;background:#fff;
+}
+.col-task{
+  width:185px;min-width:185px;
+  position:sticky;left:36px;z-index:12;background:#fff;
+}
+.col-equipo{
+  width:110px;min-width:110px;
+  position:sticky;left:221px;z-index:12;background:#fff;
+}
+.col-persona{
+  width:90px;min-width:90px;
+  position:sticky;left:331px;z-index:12;background:#fff;
+}
+.col-status{
+  width:88px;min-width:88px;
+  position:sticky;left:421px;z-index:12;background:#fff;
+  box-shadow:4px 0 10px -2px rgba(0,0,0,.10);
+}
+
+/* thead sticky verticalmente */
+thead{position:sticky;top:0;z-index:25}
+
+/* Fila de meses */
+thead tr.r-month th{
+  background:var(--br);color:#fff;
+  text-align:center;font-size:11px;font-weight:600;
+  padding:7px 3px;
+  border-right:1px solid rgba(255,255,255,.2);
+  white-space:nowrap;
+}
+thead tr.r-month th.col-num,
+thead tr.r-month th.col-task,
+thead tr.r-month th.col-equipo,
+thead tr.r-month th.col-persona,
+thead tr.r-month th.col-status{background:var(--bd);text-align:left;padding:7px 8px}
+thead tr.r-month th.col-status{box-shadow:4px 0 10px -2px rgba(0,0,0,.20)}
+
+/* Fila de días — ANCHO GENEROSO, solo número */
+thead tr.r-day th{
+  background:#4a87f6;color:#fff;
+  text-align:center;font-size:12px;font-weight:500;
+  padding:5px 0;
+  border-right:1px solid rgba(255,255,255,.15);
+  width:38px;min-width:36px;
+}
+thead tr.r-day th.col-num,
+thead tr.r-day th.col-task,
+thead tr.r-day th.col-equipo,
+thead tr.r-day th.col-persona,
+thead tr.r-day th.col-status{
+  background:var(--bd);color:rgba(255,255,255,.5);
+  font-size:9px;padding:4px 8px;text-align:left;
+}
+thead tr.r-day th.col-status{box-shadow:4px 0 10px -2px rgba(0,0,0,.20)}
+thead tr.r-day th.weekend{background:#3d60c4;color:rgba(255,255,255,.6)}
+thead tr.r-day th.today-h{background:var(--br);color:#fff;font-weight:700;font-size:13px}
+
+/* Body rows */
+tbody tr{border-bottom:1px solid #f0f0f0}
+tbody tr:nth-child(even) td{background:#fafbff}
+tbody tr:hover td{background:var(--bl)!important}
+tbody td{padding:7px 8px;vertical-align:middle;border-right:1px solid #f0f0f0}
+
+/* Sticky body: heredar color de fila */
+tbody tr:nth-child(odd) td.col-num,
+tbody tr:nth-child(odd) td.col-task,
+tbody tr:nth-child(odd) td.col-equipo,
+tbody tr:nth-child(odd) td.col-persona,
+tbody tr:nth-child(odd) td.col-status{background:#fff}
+
+tbody tr:nth-child(even) td.col-num,
+tbody tr:nth-child(even) td.col-task,
+tbody tr:nth-child(even) td.col-equipo,
+tbody tr:nth-child(even) td.col-persona,
+tbody tr:nth-child(even) td.col-status{background:#fafbff}
+
+tbody tr:hover td.col-num,
+tbody tr:hover td.col-task,
+tbody tr:hover td.col-equipo,
+tbody tr:hover td.col-persona,
+tbody tr:hover td.col-status{background:var(--bl)!important}
+
+tbody td.col-num{text-align:center;font-size:10px;color:var(--text-sec);font-weight:600}
+tbody td.col-task{font-size:11px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tbody td.col-task a{color:var(--br);text-decoration:none}
+tbody td.col-task a:hover{text-decoration:underline}
+tbody td.col-equipo,tbody td.col-persona{font-size:10px;color:var(--text-sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tbody td.col-status{padding:5px 6px}
+tbody td.day-cell{padding:3px 2px;text-align:center;width:38px;min-width:36px}
+tbody td.weekend{background:#f7f9fc}
+tbody tr:nth-child(even) td.weekend{background:#f2f5fa}
+tbody td.today-col{background:rgba(46,107,246,.08)!important}
+tbody tr:hover td.today-col{background:var(--bl)!important}
+
+/* BARRAS — más gruesas para aprovechar el ancho */
+.bar{height:22px;border-radius:5px;margin:0 2px}
+.bar-start{border-radius:6px 2px 2px 6px}
+.bar-end  {border-radius:2px 6px 6px 2px}
+.bar-mid  {border-radius:0}
+.bar-solo {border-radius:6px}
+.c-ok  {background:#16a34a}
+.c-wip {background:#d97706}
+.c-pend{background:#9ca3af}
+.c-at  {background:#dc2626}
+
+/* STATUS PILLS */
+.s-pill{
+  display:inline-flex;align-items:center;gap:3px;
+  font-size:10px;font-weight:500;padding:2px 8px;
+  border-radius:99px;cursor:pointer;border:none;white-space:nowrap;
+}
+.s-ok  {background:var(--okb); color:var(--okt)}
+.s-wip {background:var(--wipb);color:var(--wipt)}
+.s-pend{background:var(--pendb);color:var(--pendt)}
+.s-at  {background:var(--atb); color:var(--att)}
+
+/* FILAS DE GRUPO */
+.group-row td{
+  background:#e8f0ff!important;
+  color:var(--bd);font-size:11px;font-weight:600;
+  padding:5px 12px;border-bottom:1px solid var(--border);
+}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:24px;right:24px;z-index:999;
+  background:#1e293b;color:#fff;
+  font-size:12px;padding:10px 18px;border-radius:8px;
+  opacity:0;transform:translateY(8px);
+  transition:all .25s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* MODAL */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.38);
+  display:none;align-items:center;justify-content:center;z-index:200;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:#fff;border-radius:14px;
+  padding:1.5rem;width:520px;max-width:94vw;
+  max-height:90vh;overflow-y:auto;
+  box-shadow:0 24px 48px rgba(0,0,0,.15);
+  animation:modalIn .22s ease;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.modal h2{font-size:15px;font-weight:600;margin-bottom:1.1rem}
+.form-row{margin-bottom:.75rem}
+.form-row label{display:block;font-size:11px;font-weight:500;color:var(--text-sec);margin-bottom:4px}
+.form-row input,.form-row select{
+  width:100%;font-size:12px;padding:7px 10px;
+  border:1px solid var(--border);border-radius:var(--radius);
+  background:#fff;color:var(--text);
+}
+.form-row input:focus,.form-row select:focus{outline:none;border-color:var(--br)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.modal-footer{
+  display:flex;gap:8px;justify-content:flex-end;
+  margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);
+}
+.btn-danger{padding:6px 12px;font-size:12px;background:var(--atb);color:var(--att);border:1px solid #fca5a5;border-radius:var(--radius);cursor:pointer;margin-right:auto}
+.btn-cancel{padding:6px 14px;font-size:12px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;cursor:pointer}
+.btn-save{padding:6px 14px;font-size:12px;background:var(--br);color:#fff;border:none;border-radius:var(--radius);cursor:pointer}
+.btn-save:hover{background:var(--bd)}
+
+/* DASHBOARD */
+.dash-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:1.1rem}
+.dmc{background:#fff;border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center}
+.dmc .num{font-size:26px;font-weight:600;line-height:1}
+.dmc .lbl{font-size:11px;color:var(--text-sec);margin-top:4px}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.1rem}
+.chart-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:1.25rem}
+.chart-card h3{font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:1rem;text-transform:uppercase;letter-spacing:.04em}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.bar-row .bl{width:100px;font-size:11px;color:var(--text-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.bar-row .bt{flex:1;background:#f0f0f0;border-radius:4px;height:10px;overflow:hidden}
+.bar-row .bf{height:100%;border-radius:4px;transition:width .4s}
+.bar-row .bv{width:22px;text-align:right;font-size:10px;color:var(--text-sec);flex-shrink:0}
+.dprog-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:1.25rem}
+.dprog-card h3{font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:1rem;text-transform:uppercase;letter-spacing:.04em}
+.dprog-outer{background:#e5e7eb;border-radius:6px;height:16px;overflow:hidden;margin-bottom:.5rem}
+.dprog-inner{height:100%;border-radius:6px;background:var(--br);transition:width .5s}
+.dprog-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text-sec)}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- APP HEADER -->
+<div class="app-header">
+  <div>
+    <h1>Carta Gantt — Cyber Monday 2026</h1>
+    <p class="sub">Planificación y seguimiento de actividades</p>
+    <p class="love">Con mucho cariño Consu 💖</p>
+  </div>
+  <div class="header-right">
+    <span class="badge-event">📅 Evento: Octubre 2026</span>
+    <span class="header-prog" id="header-prog"></span>
+  </div>
+</div>
+
+<!-- TABS — solo Gantt y Dashboard -->
+<div class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab('gantt',this)">📊 Gantt</button>
+  <button class="tab-btn" onclick="switchTab('dashboard',this)">📈 Dashboard</button>
+</div>
+
+<!-- TAB GANTT -->
+<div id="tab-gantt" class="tab-content active">
+
+  <!-- Métricas -->
+  <div class="metrics-row" id="g-metrics"></div>
+
+  <!-- Barra simple de avance -->
+  <div class="prog-card">
+    <span class="prog-label" id="prog-label">Avance global</span>
+    <div class="prog-track">
+      <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+    <span class="prog-pct" id="prog-pct">0%</span>
+  </div>
+
+  <!-- Toolbar — sin CSV ni JSON -->
+  <div class="toolbar">
+    <span class="lbl-f">Agrupar:</span>
+    <select id="f-group" onchange="renderGantt()">
+      <option value="none">Sin agrupar</option>
+      <option value="equipo">Por equipo</option>
+      <option value="persona">Por persona</option>
+    </select>
+    <span class="lbl-f">Estado:</span>
+    <select id="f-status" onchange="renderGantt()">
+      <option value="all">Todos</option>
+      <option value="OK">Completado</option>
+      <option value="WIP">En progreso</option>
+      <option value="PEND">Pendiente</option>
+      <option value="ATRAS">Atrasado</option>
+    </select>
+    <span class="lbl-f">Equipo:</span>
+    <select id="f-equipo" onchange="renderGantt()">
+      <option value="all">Todos</option>
+    </select>
+    <button class="btn-primary" onclick="openModal()">+ Nueva tarea</button>
+    <button class="btn-secondary" onclick="scrollToToday()">📍 Hoy</button>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#16a34a"></div>Completado</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#d97706"></div>En progreso</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#9ca3af"></div>Pendiente</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#dc2626"></div>Atrasado</div>
+    </div>
+  </div>
+
+  <!-- Tabla Gantt — sin altura máxima, todas las tareas visibles -->
+  <div class="gantt-wrapper" id="gantt-wrapper">
+    <table class="gantt" id="gantt-table"></table>
+  </div>
+  <p style="font-size:10px;color:var(--text-sec);margin-top:.5rem;padding:0 2px">
+    Columnas #, Actividad, Equipo, Persona y Estado fijas al scroll horizontal · Clic en estado para cambiar · ✏ para editar
+  </p>
+</div>
+
+<!-- TAB DASHBOARD -->
+<div id="tab-dashboard" class="tab-content">
+  <div class="dash-metrics" id="d-metrics"></div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>Tareas por equipo</h3>
+      <div id="chart-equipo"></div>
+    </div>
+    <div class="chart-card">
+      <h3>Tareas por persona</h3>
+      <div id="chart-persona"></div>
+    </div>
+  </div>
+  <div class="dprog-card">
+    <h3>Avance global</h3>
+    <div class="dprog-outer"><div class="dprog-inner" id="d-prog-bar"></div></div>
+    <div class="dprog-labels">
+      <span id="d-prog-left">0% completado</span>
+      <span id="d-prog-right"></span>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalBg(event)">
+  <div class="modal">
+    <h2 id="modal-title">Nueva tarea</h2>
+    <div class="form-row">
+      <label>Actividad *</label>
+      <input id="f-nombre" type="text" placeholder="Ej: Entrega de metas GMV">
+    </div>
+    <div class="form-row">
+      <label>Equipo (responsable equipo) *</label>
+      <input id="f-eq" type="text" placeholder="Ej: Comercial, BI, Diseño…">
+    </div>
+    <div class="form-row">
+      <label>Persona responsable</label>
+      <input id="f-persona" type="text" placeholder="Ej: María González">
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label>Fecha inicio *</label><input id="f-ini" type="date"></div>
+      <div class="form-row"><label>Fecha término *</label><input id="f-fin" type="date"></div>
+    </div>
+    <div class="form-row">
+      <label>Estado</label>
+      <select id="f-st">
+        <option value="PEND">Pendiente</option>
+        <option value="WIP">En progreso</option>
+        <option value="OK">Completado</option>
+        <option value="ATRAS">Atrasado</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Link (opcional)</label>
+      <input id="f-link" type="url" placeholder="https://…">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-danger" id="btn-del" style="display:none" onclick="deleteTask()">🗑 Eliminar</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveTask()">Guardar tarea</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* DATOS */
+let TASKS = [
+  {id:1, n:'Entrega de metas GMV + NN',         eq:'Planning',           p:'', ini:'2026-07-13',fin:'2026-07-17',st:'PEND',link:''},
+  {id:2, n:'Validación metas GMV por depto',     eq:'Comercial',          p:'', ini:'2026-07-20',fin:'2026-07-24',st:'PEND',link:''},
+  {id:3, n:'Cálculo metas Op. Digital',          eq:'Operación Digital',  p:'', ini:'2026-07-27',fin:'2026-07-31',st:'PEND',link:''},
+  {id:4, n:'Envío data histórica GMV',           eq:'BI',                 p:'', ini:'2026-07-20',fin:'2026-07-24',st:'PEND',link:''},
+  {id:5, n:'Cálculo metas por depto 1P y 3P',   eq:'Performance',        p:'', ini:'2026-08-10',fin:'2026-08-21',st:'PEND',link:''},
+  {id:6, n:'Cuadratura KPIs deptos general',     eq:'Performance',        p:'', ini:'2026-08-26',fin:'2026-08-27',st:'PEND',link:''},
+  {id:7, n:'Entrega KV',                         eq:'Brand Institucional', p:'',ini:'2026-08-24',fin:'2026-08-24',st:'PEND',link:''},
+  {id:8, n:'Planilla diseño y gráficas',         eq:'Diseño',             p:'', ini:'2026-08-27',fin:'2026-08-27',st:'PEND',link:''},
+  {id:9, n:'Presentaciones comercial',           eq:'Comercial',          p:'', ini:'2026-09-01',fin:'2026-09-18',st:'PEND',link:''},
+  {id:10,n:'Cierre de llamados',                 eq:'Comercial',          p:'', ini:'2026-09-04',fin:'2026-09-18',st:'PEND',link:''},
+  {id:11,n:'Llenar planilla llamados diseño',    eq:'Performance',        p:'', ini:'2026-09-08',fin:'2026-09-18',st:'PEND',link:''},
+  {id:12,n:'Entrega dash y correcciones',        eq:'BI',                 p:'', ini:'2026-09-22',fin:'2026-09-29',st:'PEND',link:''},
+  {id:13,n:'Capacitación Dash',                  eq:'BI',                 p:'', ini:'2026-09-22',fin:'2026-09-22',st:'PEND',link:''},
+  {id:14,n:'Home Salida web',                    eq:'Comercial',          p:'', ini:'2026-09-23',fin:'2026-09-25',st:'PEND',link:''},
+  {id:15,n:'Validación KPIs finales',            eq:'Comercial',          p:'', ini:'2026-09-29',fin:'2026-09-29',st:'PEND',link:''},
+  {id:16,n:'Reunión post-evento y aprendizajes', eq:'Planning',           p:'', ini:'2026-10-19',fin:'2026-10-19',st:'PEND',link:''},
+];
+let nextId = 17, editId = null;
+
+const S_LBL  = {OK:'Completado', WIP:'En progreso', PEND:'Pendiente', ATRAS:'Atrasado'};
+const S_CSS  = {OK:'s-ok', WIP:'s-wip', PEND:'s-pend', ATRAS:'s-at'};
+const BAR_C  = {OK:'c-ok', WIP:'c-wip', PEND:'c-pend', ATRAS:'c-at'};
+const MFULL  = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const STATES = ['PEND','WIP','OK','ATRAS'];
+
+function pd(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function dk(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+const todayKey = dk(new Date());
+
+function buildDays(){
+  let mn=null,mx=null;
+  TASKS.forEach(t=>{const s=pd(t.ini),e=pd(t.fin);if(!mn||s<mn)mn=s;if(!mx||e>mx)mx=e;});
+  if(!mn){mn=new Date(2026,6,1);mx=new Date(2026,9,31);}
+  mn=new Date(mn.getFullYear(),mn.getMonth(),1);
+  mx=new Date(mx.getFullYear(),mx.getMonth()+1,0);
+  const d=[];
+  for(let x=new Date(mn);x<=mx;x.setDate(x.getDate()+1)) d.push(new Date(x));
+  return d;
+}
+
+/* Toast */
+let toastTimer=null;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+/* localStorage */
+function saveLS(){try{localStorage.setItem('gantt_cyber_2026',JSON.stringify({tasks:TASKS,nextId}));}catch(e){}}
+function loadLS(){try{const r=localStorage.getItem('gantt_cyber_2026');if(r){const d=JSON.parse(r);TASKS=d.tasks;nextId=d.nextId;}}catch(e){}}
+
+/* MÉTRICAS + BARRA SIMPLE */
+function renderMetrics(){
+  const ok=TASKS.filter(t=>t.st==='OK').length;
+  const wip=TASKS.filter(t=>t.st==='WIP').length;
+  const pend=TASKS.filter(t=>t.st==='PEND').length;
+  const at=TASKS.filter(t=>t.st==='ATRAS').length;
+  const tot=TASKS.length, pct=tot?Math.round(ok/tot*100):0;
+
+  document.getElementById('g-metrics').innerHTML=`
+    <div class="mc"><div class="num" style="color:var(--br)">${tot}</div><div class="lbl">Total tareas</div></div>
+    <div class="mc"><div class="num" style="color:var(--ok)">${ok}</div><div class="lbl">Completadas</div></div>
+    <div class="mc"><div class="num" style="color:var(--wip)">${wip}</div><div class="lbl">En progreso</div></div>
+    <div class="mc"><div class="num" style="color:var(--pend)">${pend}</div><div class="lbl">Pendientes</div></div>
+    <div class="mc"><div class="num" style="color:var(--at)">${at}</div><div class="lbl">Atrasadas</div></div>
+    <div class="mc"><div class="num" style="color:var(--br)">${pct}%</div><div class="lbl">Avance global</div></div>`;
+
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('prog-label').textContent=`${ok} de ${tot} tareas completadas`;
+  document.getElementById('header-prog').textContent=`${ok}/${tot} · ${pct}% completado`;
+}
+
+/* GANTT RENDER */
+function renderGantt(){
+  renderMetrics();
+  const fSt  = document.getElementById('f-status').value;
+  const fEq  = document.getElementById('f-equipo').value;
+  const grp  = document.getElementById('f-group').value;
+  let tasks  = TASKS.filter(t=>(fSt==='all'||t.st===fSt)&&(fEq==='all'||t.eq===fEq));
+  const days = buildDays();
+
+  /* Grupos de meses — sin fila de semanas */
+  const months=[]; let cM=null;
+  days.forEach(d=>{
+    const k=`${d.getFullYear()}-${d.getMonth()}`;
+    if(!cM||cM.k!==k){cM={k,label:MFULL[d.getMonth()],count:0};months.push(cM);}
+    cM.count++;
+  });
+
+  /* Mapa tarea→día→posición barra */
+  const tdm={};
+  tasks.forEach(t=>{
+    const s=pd(t.ini),e=pd(t.fin),sk=dk(s),ek=dk(e);
+    for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1)){
+      const k=dk(d);
+      let pos='bar-mid';
+      if(k===sk&&k===ek) pos='bar-solo';
+      else if(k===sk)    pos='bar-start';
+      else if(k===ek)    pos='bar-end';
+      if(!tdm[t.id])tdm[t.id]={};
+      tdm[t.id][k]=pos;
+    }
+  });
+
+  const NCOLS = 5+days.length+1;
+
+  /* THEAD — solo 2 filas: meses y días */
+  let h='<thead>';
+
+  h+=`<tr class="r-month">
+    <th class="col-num">#</th>
+    <th class="col-task">Actividad</th>
+    <th class="col-equipo">Equipo</th>
+    <th class="col-persona">Persona</th>
+    <th class="col-status">Estado</th>`;
+  months.forEach(m=>h+=`<th colspan="${m.count}">${m.label}</th>`);
+  h+='</tr>';
+
+  h+=`<tr class="r-day">
+    <th class="col-num"></th>
+    <th class="col-task"></th>
+    <th class="col-equipo">Responsable</th>
+    <th class="col-persona">Asignado a</th>
+    <th class="col-status"></th>`;
+  days.forEach(d=>{
+    const wk=d.getDay()===0||d.getDay()===6;
+    const isT=dk(d)===todayKey;
+    h+=`<th class="day-cell${wk?' weekend':''}${isT?' today-h':''}">${d.getDate()}</th>`;
+  });
+  h+='</tr></thead><tbody>';
+
+  /* TBODY */
+  let groups={};
+  if(grp==='none')    groups['_']=tasks;
+  else if(grp==='equipo')  tasks.forEach(t=>{(groups[t.eq]=groups[t.eq]||[]).push(t);});
+  else if(grp==='persona') tasks.forEach(t=>{const k=t.p||'Sin asignar';(groups[k]=groups[k]||[]).push(t);});
+
+  if(!tasks.length){
+    h+=`<tr><td colspan="${NCOLS}" style="padding:2rem;text-align:center;color:var(--text-sec);font-size:12px">Sin tareas con estos filtros</td></tr>`;
+  } else {
+    let ri=0;
+    Object.entries(groups).forEach(([g,gt])=>{
+      if(grp!=='none'){
+        h+=`<tr class="group-row"><td colspan="${NCOLS}">${g} <span style="font-weight:400;opacity:.6;font-size:10px;margin-left:6px">${gt.length} tarea${gt.length!==1?'s':''}</span></td></tr>`;
+      }
+      gt.forEach(t=>{
+        ri++;
+        const nm=t.link?`<a href="${t.link}" target="_blank">${t.n}</a>`:t.n;
+        const pers=t.p||`<span style="color:var(--text-sec);font-style:italic">—</span>`;
+        h+=`<tr>
+          <td class="col-num">${ri}</td>
+          <td class="col-task" title="${t.n}">${nm}</td>
+          <td class="col-equipo" title="${t.eq}">${t.eq}</td>
+          <td class="col-persona" title="${t.p||''}">${pers}</td>
+          <td class="col-status">
+            <button class="s-pill ${S_CSS[t.st]}" onclick="cycleStatus(${t.id})">${S_LBL[t.st]}</button>
+          </td>`;
+        days.forEach(d=>{
+          const k=dk(d),wk=d.getDay()===0||d.getDay()===6,isT=k===todayKey;
+          const pos=tdm[t.id]?.[k];
+          if(pos){
+            h+=`<td class="day-cell${wk?' weekend':''}${isT?' today-col':''}" style="padding:3px 2px">
+              <div class="bar ${BAR_C[t.st]} ${pos}" title="${t.n}${t.p?' · '+t.p:''} · ${k}"></div>
+            </td>`;
+          } else {
+            h+=`<td class="day-cell${wk?' weekend':''}${isT?' today-col':''}"></td>`;
+          }
+        });
+        h+=`<td style="padding:2px 6px;background:#fff">
+          <button onclick="openModal(${t.id})" style="background:none;border:none;cursor:pointer;color:var(--text-sec);font-size:13px" title="Editar">✏</button>
+        </td></tr>`;
+      });
+    });
+  }
+  h+='</tbody>';
+  document.getElementById('gantt-table').innerHTML=h;
+  updateEqDropdown();
+  renderDash();
+}
+
+function cycleStatus(id){
+  const t=TASKS.find(x=>x.id===id);
+  t.st=STATES[(STATES.indexOf(t.st)+1)%STATES.length];
+  saveLS();
+  showToast(`"${t.n.substring(0,28)}" → ${S_LBL[t.st]}`);
+  renderGantt();
+}
+
+function updateEqDropdown(){
+  const sel=document.getElementById('f-equipo'),cur=sel.value;
+  const eqs=[...new Set(TASKS.map(t=>t.eq))].sort();
+  sel.innerHTML='<option value="all">Todos</option>';
+  eqs.forEach(e=>{const o=document.createElement('option');o.value=e;o.textContent=e;if(e===cur)o.selected=true;sel.appendChild(o);});
+}
+
+function scrollToToday(){
+  const cell=document.querySelector('th.today-h');
+  if(cell){
+    /* offset sticky = 36+185+110+90+88 = 509px */
+    document.getElementById('gantt-wrapper').scrollLeft=Math.max(0,cell.offsetLeft-509-20);
+    showToast('Mostrando el día de hoy');
+  } else {
+    showToast('El día de hoy no está en el rango del Gantt');
+  }
+}
+
+/* MODAL */
+function openModal(id){
+  editId=id||null;
+  document.getElementById('modal-title').textContent=id?'Editar tarea':'Nueva tarea';
+  document.getElementById('btn-del').style.display=id?'inline-flex':'none';
+  if(id){
+    const t=TASKS.find(x=>x.id===id);
+    document.getElementById('f-nombre').value=t.n;
+    document.getElementById('f-eq').value=t.eq;
+    document.getElementById('f-persona').value=t.p||'';
+    document.getElementById('f-ini').value=t.ini;
+    document.getElementById('f-fin').value=t.fin;
+    document.getElementById('f-st').value=t.st;
+    document.getElementById('f-link').value=t.link||'';
+  } else {
+    ['f-nombre','f-eq','f-persona','f-ini','f-fin','f-link'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('f-st').value='PEND';
+  }
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+function closeModalBg(e){if(e.target===document.getElementById('modal-overlay'))closeModal();}
+
+function saveTask(){
+  const n=document.getElementById('f-nombre').value.trim();
+  const eq=document.getElementById('f-eq').value.trim();
+  const ini=document.getElementById('f-ini').value;
+  const fin=document.getElementById('f-fin').value;
+  if(!n||!eq||!ini||!fin){alert('Completa los campos obligatorios (*)');return;}
+  const obj={
+    id:editId||nextId++, n, eq,
+    p:document.getElementById('f-persona').value.trim(),
+    ini, fin,
+    st:document.getElementById('f-st').value,
+    link:document.getElementById('f-link').value.trim()
+  };
+  if(editId){const i=TASKS.findIndex(x=>x.id===editId);TASKS[i]=obj;}
+  else TASKS.push(obj);
+  saveLS();
+  closeModal();
+  showToast(editId?'Tarea actualizada':'Nueva tarea creada');
+  renderGantt();
+}
+
+function deleteTask(){
+  if(!editId||!confirm('¿Eliminar esta tarea?'))return;
+  TASKS=TASKS.filter(x=>x.id!==editId);
+  saveLS();
+  closeModal();
+  showToast('Tarea eliminada');
+  renderGantt();
+}
+
+/* TABS */
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  if(tab==='dashboard')renderDash();
+}
+
+/* DASHBOARD */
+function renderDash(){
+  const ok=TASKS.filter(t=>t.st==='OK').length;
+  const wip=TASKS.filter(t=>t.st==='WIP').length;
+  const pend=TASKS.filter(t=>t.st==='PEND').length;
+  const at=TASKS.filter(t=>t.st==='ATRAS').length;
+  const tot=TASKS.length, pct=tot?Math.round(ok/tot*100):0;
+
+  document.getElementById('d-metrics').innerHTML=`
+    <div class="dmc"><div class="num" style="color:var(--br)">${tot}</div><div class="lbl">Total tareas</div></div>
+    <div class="dmc"><div class="num" style="color:var(--ok)">${ok}</div><div class="lbl">Completadas</div></div>
+    <div class="dmc"><div class="num" style="color:var(--wip)">${wip}</div><div class="lbl">En progreso</div></div>
+    <div class="dmc"><div class="num" style="color:var(--pend)">${pend}</div><div class="lbl">Pendientes</div></div>
+    <div class="dmc"><div class="num" style="color:var(--at)">${at}</div><div class="lbl">Atrasadas</div></div>
+    <div class="dmc"><div class="num" style="color:var(--br)">${pct}%</div><div class="lbl">Avance global</div></div>`;
+
+  document.getElementById('d-prog-bar').style.width=pct+'%';
+  document.getElementById('d-prog-left').textContent=`${pct}% completado`;
+  document.getElementById('d-prog-right').textContent=`${ok} de ${tot} tareas`;
+
+  const eqMap={};
+  TASKS.forEach(t=>{eqMap[t.eq]=(eqMap[t.eq]||0)+1;});
+  const se=Object.entries(eqMap).sort((a,b)=>b[1]-a[1]),maxE=se[0]?.[1]||1;
+  document.getElementById('chart-equipo').innerHTML=se.map(([e,c])=>`
+    <div class="bar-row">
+      <span class="bl" title="${e}">${e}</span>
+      <div class="bt"><div class="bf" style="width:${Math.round(c/maxE*100)}%;background:var(--br)"></div></div>
+      <span class="bv">${c}</span>
+    </div>`).join('');
+
+  const pMap={};
+  TASKS.forEach(t=>{const k=t.p||'Sin asignar';pMap[k]=(pMap[k]||0)+1;});
+  const sp=Object.entries(pMap).sort((a,b)=>b[1]-a[1]),maxP=sp[0]?.[1]||1;
+  document.getElementById('chart-persona').innerHTML=sp.map(([p,c])=>`
+    <div class="bar-row">
+      <span class="bl" title="${p}">${p}</span>
+      <div class="bt"><div class="bf" style="width:${Math.round(c/maxP*100)}%;background:#7c3aed"></div></div>
+      <span class="bv">${c}</span>
+    </div>`).join('');
+}
+
+/* INIT */
+loadLS();
+renderGantt();
+</script>
+</body>
+</html>
